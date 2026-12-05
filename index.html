@@ -153,6 +153,12 @@
       transition: opacity 0.6s ease, transform 0.6s ease;
     }
 
+    .cover-view.is-fading {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.98);
+      pointer-events: none;
+    }
+
     .cover-view.is-hidden {
       display: none;
     }
@@ -219,11 +225,57 @@
         0 4px 12px rgba(74, 34, 42, 0.16),
         inset 0 0 0 3px rgba(247, 230, 233, 0.35);
       overflow: visible;
+      perspective: 900px;
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .lace-envelope.is-opening {
-      transform: scale(1.03) translateY(-6px);
+      transform: scale(1.03) translateY(10px);
+    }
+
+    /* Folded invitation card tucked inside the envelope */
+    .letter-peek {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 16px;
+      bottom: 14px;
+      z-index: 2;
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 252, 245, 0.98) 0%, #f5ebda 49.5%, #e8d8be 50%, #fbf6ec 51%, #f7efe0 100%);
+      border: 1px solid rgba(182, 141, 76, 0.55);
+      box-shadow: 0 10px 24px rgba(56, 28, 34, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 18px;
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+      pointer-events: none;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .lace-envelope.is-peeking .letter-peek {
+      opacity: 1;
+      transform: translateY(-70px) scale(1.03);
+    }
+
+    .letter-peek-inner {
+      width: calc(100% - 18px);
+      border-top: 1px solid rgba(182, 141, 76, 0.4);
+      padding-top: 10px;
+      text-align: center;
+    }
+
+    .envelope-pocket-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
     }
 
     .envelope-flap-svg {
@@ -231,14 +283,16 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      z-index: 4;
       pointer-events: none;
       filter: drop-shadow(0 4px 6px rgba(68, 25, 36, 0.25));
       transform-origin: top center;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s linear 0.22s;
     }
 
     .lace-envelope.is-opening .envelope-flap-svg {
-      transform: rotateX(155deg);
+      transform: rotateX(168deg);
+      z-index: 1;
     }
 
     /* Ornate Lace Rosette Seal */
@@ -270,6 +324,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .lace-envelope.is-opening .pull-assembly {
+      opacity: 0;
+      transform: translateX(-50%) translateY(16px);
+      pointer-events: none;
     }
 
     .pull-cord {
@@ -369,16 +430,59 @@
       width: 100%;
       max-width: 680px;
       z-index: 10;
-      animation: letterReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      perspective: 1200px;
     }
 
     .letter-view.is-visible {
       display: block;
     }
 
-    @keyframes letterReveal {
-      0% { opacity: 0; transform: translateY(32px) scale(0.96); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    .letter-view.is-visible .letter-sheet {
+      transform-origin: top center;
+      animation: letterUnfold 0.95s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+    }
+
+    .letter-view.is-visible .letter-sheet::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 50%;
+      height: 14px;
+      transform: translateY(-50%);
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(63, 43, 36, 0.08) 0%, rgba(255, 255, 255, 0.32) 50%, rgba(63, 43, 36, 0.06) 100%);
+      animation: creaseFlatten 0.95s ease-out forwards;
+    }
+
+    .letter-view.is-visible .letter-inner-border {
+      animation: letterContentReveal 0.65s ease 0.32s both;
+    }
+
+    @keyframes letterUnfold {
+      0% {
+        opacity: 0;
+        transform: perspective(1200px) translateY(30px) scale(0.72) scaleY(0.42) rotateX(-52deg);
+      }
+      42% {
+        opacity: 1;
+        transform: perspective(1200px) translateY(0) scale(0.92) scaleY(0.68) rotateX(-24deg);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(1200px) translateY(0) scale(1) scaleY(1) rotateX(0deg);
+      }
+    }
+
+    @keyframes creaseFlatten {
+      0% { opacity: 0.9; }
+      65% { opacity: 0.45; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes letterContentReveal {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
     .letter-sheet {
@@ -760,14 +864,26 @@
 
       <div class="envelope-wrap">
         <div id="lace-envelope" class="lace-envelope">
+          <!-- Folded Invitation Page that slides slightly out when unsealed -->
+          <div class="letter-peek" aria-hidden="true">
+            <div class="letter-peek-inner">
+              <div class="font-title" style="font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--lace-rose-dark);">25th Anniversary</div>
+              <div class="font-script" style="font-size: 28px; color: var(--ink-sepia); line-height: 1.15; margin-top: 2px;">Rajesh &amp; Rupam</div>
+            </div>
+          </div>
+
+          <!-- Front Lace Pocket (keeps bottom of peeking letter tucked inside) -->
+          <svg class="envelope-pocket-svg" viewBox="0 0 360 254" fill="none" preserveAspectRatio="none">
+            <path d="M0 12 L180 146 L360 12 L360 254 L0 254 Z" fill="rgba(168, 85, 102, 0.94)"/>
+            <path d="M12 246 L142 122 M348 246 L218 122" stroke="rgba(247, 230, 233, 0.34)" stroke-width="1.5"/>
+          </svg>
+
           <!-- Scalloped Envelope Flap & Lace Edge Trim -->
           <svg class="envelope-flap-svg" viewBox="0 0 360 254" fill="none" preserveAspectRatio="none">
             <!-- Outer scalloped lace edge -->
             <path d="M6 12 Q18 0 30 12 T54 12 T78 12 T102 12 T126 12 T150 12 T174 12 T198 12 T222 12 T246 12 T270 12 T294 12 T318 12 T342 12 L354 12 L180 148 Z"
-                  fill="rgba(198, 118, 134, 0.94)" stroke="#F7E6E9" stroke-width="2" stroke-dasharray="4 3"/>
+                  fill="rgba(198, 118, 134, 0.96)" stroke="#F7E6E9" stroke-width="2" stroke-dasharray="4 3"/>
             <path d="M8 14 L180 146 L352 14" stroke="rgba(110, 42, 57, 0.45)" stroke-width="2"/>
-            <!-- Bottom pocket diagonal seam lines -->
-            <path d="M12 246 L142 122 M348 246 L218 122" stroke="rgba(247, 230, 233, 0.32)" stroke-width="1.5"/>
           </svg>
 
           <!-- Floral Lace Rosette Seal -->
@@ -976,6 +1092,12 @@
     const heartsLayer = document.getElementById("hearts-layer");
 
     let isOpened = false;
+    let openTimers = [];
+
+    function clearOpenTimers() {
+      openTimers.forEach((id) => clearTimeout(id));
+      openTimers = [];
+    }
 
     function spawnFloatingHearts() {
       if (heartsLayer.childElementCount > 0) return;
@@ -999,6 +1121,7 @@
     function openInvitation() {
       if (isOpened) return;
       isOpened = true;
+      clearOpenTimers();
       envelope.classList.add("is-opening");
       spawnFloatingHearts();
       heartsLayer.classList.add("is-active");
@@ -1006,21 +1129,34 @@
         fadeInMusic();
       }
 
-      setTimeout(() => {
+      // Beat 1: Folded letter slightly slides out of the opened envelope
+      openTimers.push(setTimeout(() => {
+        envelope.classList.add("is-peeking");
+      }, 240));
+
+      // Beat 2: Cover gently fades out as the page emerges
+      openTimers.push(setTimeout(() => {
+        coverView.classList.add("is-fading");
+      }, 880));
+
+      // Beat 3: Full invitation sheet unfolds open and reveals its contents
+      openTimers.push(setTimeout(() => {
         coverView.classList.add("is-hidden");
+        coverView.classList.remove("is-fading");
         letterView.classList.add("is-visible");
         window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 520);
+      }, 1140));
     }
 
     function closeInvitation() {
+      clearOpenTimers();
       isOpened = false;
-      envelope.classList.remove("is-opening");
+      envelope.classList.remove("is-opening", "is-peeking");
       pullCord.style.height = "52px";
       pullHandle.style.transform = "";
       pullHandle.style.animation = "";
       letterView.classList.remove("is-visible");
-      coverView.classList.remove("is-hidden");
+      coverView.classList.remove("is-hidden", "is-fading");
       heartsLayer.classList.remove("is-active");
       const signatureEl = document.getElementById("personal-signature");
       if (signatureEl) signatureEl.classList.remove("is-visible");
