@@ -706,7 +706,8 @@
     </svg>
   </div>
 
-  <!-- Optional Music Control (Starts only when clicked; see JS below to swap in your own MP3 later) -->
+  <!-- Background Music (Plays after user interaction; loops with smooth fade-in & fade-out) -->
+  <audio id="bg-music" src="Bgmusic.mp3" loop preload="auto"></audio>
   <button id="music-btn" class="music-toggle" type="button" aria-pressed="false">
     <span id="music-icon">♪</span>
     <span id="music-label">Music: Off</span>
@@ -960,6 +961,9 @@
       envelope.classList.add("is-opening");
       spawnFloatingHearts();
       heartsLayer.classList.add("is-active");
+      if (!userToggledMusic) {
+        fadeInMusic();
+      }
 
       setTimeout(() => {
         coverView.classList.add("is-hidden");
@@ -1003,6 +1007,9 @@
     });
 
     const endDrag = () => {
+      if (isOpened && !userToggledMusic && bgAudio.paused) {
+        fadeInMusic();
+      }
       if (dragStartY === null) return;
       if (pulled < 8) {
         openInvitation();
@@ -1072,52 +1079,109 @@
     });
 
     /* =========================================================
-       OPTIONAL GENTLE MUSIC TOGGLE
-       (Plays soft Web Audio music-box notes on click;
-        to use your own MP3 later, replace this with new Audio('music.mp3'))
+       BACKGROUND MUSIC CONTROLLER (Bgmusic.mp3 · Loop + Fade In/Out)
        ========================================================= */
+    const bgAudio = document.getElementById("bg-music");
     const musicBtn = document.getElementById("music-btn");
     const musicLabel = document.getElementById("music-label");
-    let audioCtx = null;
-    let musicTimer = null;
-    let musicPlaying = false;
 
-    const melody = [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33];
-    let noteIdx = 0;
+    const TARGET_VOLUME = 0.7;
+    const FADE_IN_MS = 2000;
+    const FADE_OUT_MS = 1400;
+    const LOOP_EDGE_FADE_SEC = 2.0;
 
-    function playGentleNote() {
-      if (!audioCtx || !musicPlaying) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(melody[noteIdx % melody.length], now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 1.4);
-      noteIdx++;
+    let musicWanted = false;
+    let userToggledMusic = false;
+    let masterLevel = 0;
+    let fadeRafId = null;
+    let lastFrameTime = null;
+
+    function setMusicUi(isOn) {
+      musicBtn.setAttribute("aria-pressed", isOn ? "true" : "false");
+      musicLabel.textContent = isOn ? "Music: On" : "Music: Off";
+    }
+
+    function getLoopEdgeEnvelope() {
+      const dur = bgAudio.duration;
+      if (!Number.isFinite(dur) || dur <= 0) return 1;
+      const edge = Math.min(LOOP_EDGE_FADE_SEC, dur * 0.25);
+      if (edge <= 0) return 1;
+      const t = bgAudio.currentTime;
+      if (t < edge) return t / edge;
+      const remaining = dur - t;
+      if (remaining < edge) return Math.max(0, remaining / edge);
+      return 1;
+    }
+
+    function stepMusicFade(now) {
+      if (lastFrameTime === null) lastFrameTime = now;
+      const dt = Math.min(100, now - lastFrameTime);
+      lastFrameTime = now;
+
+      if (musicWanted) {
+        masterLevel = Math.min(1, masterLevel + dt / FADE_IN_MS);
+      } else {
+        masterLevel = Math.max(0, masterLevel - dt / FADE_OUT_MS);
+      }
+
+      const loopFactor = getLoopEdgeEnvelope();
+      try {
+        bgAudio.volume = Math.max(0, Math.min(1, TARGET_VOLUME * masterLevel * loopFactor));
+      } catch {
+        // Ignore on platforms where HTMLAudioElement.volume is read-only
+      }
+
+      if (!musicWanted && masterLevel <= 0) {
+        bgAudio.pause();
+        fadeRafId = null;
+        lastFrameTime = null;
+        return;
+      }
+
+      fadeRafId = requestAnimationFrame(stepMusicFade);
+    }
+
+    function startFadeLoop() {
+      if (fadeRafId === null) {
+        lastFrameTime = null;
+        fadeRafId = requestAnimationFrame(stepMusicFade);
+      }
+    }
+
+    function fadeInMusic() {
+      musicWanted = true;
+      setMusicUi(true);
+      try {
+        bgAudio.volume = Math.max(0, Math.min(1, TARGET_VOLUME * masterLevel * getLoopEdgeEnvelope()));
+      } catch {
+        // Ignore on platforms where HTMLAudioElement.volume is read-only
+      }
+      const playPromise = bgAudio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.then(() => {
+          startFadeLoop();
+        }).catch(() => {
+          musicWanted = false;
+          masterLevel = 0;
+          setMusicUi(false);
+        });
+      } else {
+        startFadeLoop();
+      }
+    }
+
+    function fadeOutMusic() {
+      musicWanted = false;
+      setMusicUi(false);
+      startFadeLoop();
     }
 
     musicBtn.addEventListener("click", () => {
-      if (!musicPlaying) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        if (!audioCtx) audioCtx = new AudioContext();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        musicPlaying = true;
-        playGentleNote();
-        musicTimer = setInterval(playGentleNote, 750);
-        musicBtn.setAttribute("aria-pressed", "true");
-        musicLabel.textContent = "Music: On";
+      userToggledMusic = true;
+      if (!musicWanted) {
+        fadeInMusic();
       } else {
-        musicPlaying = false;
-        clearInterval(musicTimer);
-        musicBtn.setAttribute("aria-pressed", "false");
-        musicLabel.textContent = "Music: Off";
+        fadeOutMusic();
       }
     });
   </script>
