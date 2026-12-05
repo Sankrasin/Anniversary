@@ -226,11 +226,12 @@
         inset 0 0 0 3px rgba(247, 230, 233, 0.35);
       overflow: visible;
       perspective: 900px;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .lace-envelope.is-opening {
-      transform: scale(1.03) translateY(10px);
+      transform: translate3d(0, 10px, 0) scale(1.02);
     }
 
     /* Folded invitation card tucked inside the envelope */
@@ -245,21 +246,23 @@
       background:
         linear-gradient(180deg, rgba(255, 252, 245, 0.98) 0%, #f5ebda 49.5%, #e8d8be 50%, #fbf6ec 51%, #f7efe0 100%);
       border: 1px solid rgba(182, 141, 76, 0.55);
-      box-shadow: 0 10px 24px rgba(56, 28, 34, 0.22);
+      box-shadow: 0 8px 18px rgba(56, 28, 34, 0.18);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
       padding-top: 18px;
       opacity: 0;
-      transform: translateY(10px) scale(0.96);
+      transform: translate3d(0, 8px, 0) scale(0.96);
+      will-change: transform, opacity;
+      backface-visibility: hidden;
       pointer-events: none;
-      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transition: transform 0.52s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
     }
 
     .lace-envelope.is-peeking .letter-peek {
       opacity: 1;
-      transform: translateY(-70px) scale(1.03);
+      transform: translate3d(0, -68px, 0) scale(1.02);
     }
 
     .letter-peek-inner {
@@ -285,9 +288,10 @@
       height: 100%;
       z-index: 4;
       pointer-events: none;
-      filter: drop-shadow(0 4px 6px rgba(68, 25, 36, 0.25));
       transform-origin: top center;
-      transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s linear 0.22s;
+      will-change: transform;
+      backface-visibility: hidden;
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s linear 0.18s;
     }
 
     .lace-envelope.is-opening .envelope-flap-svg {
@@ -300,17 +304,17 @@
       position: absolute;
       left: 50%;
       top: 56%;
-      transform: translate(-50%, -50%);
+      transform: translate3d(-50%, -50%, 0);
       width: 68px;
       height: 68px;
       z-index: 5;
       pointer-events: none;
-      filter: drop-shadow(0 4px 8px rgba(63, 25, 34, 0.35));
-      transition: transform 0.45s ease, opacity 0.4s ease;
+      will-change: transform, opacity;
+      transition: transform 0.35s ease, opacity 0.3s ease;
     }
 
     .lace-envelope.is-opening .rosette-seal {
-      transform: translate(-50%, -80%) scale(0.8);
+      transform: translate3d(-50%, -75%, 0) scale(0.82);
       opacity: 0;
     }
 
@@ -424,65 +428,17 @@
       100% { transform: translateY(-108vh) translateX(var(--drift, 24px)) scale(1.12) rotate(10deg); opacity: 0; }
     }
 
-    /* Unfolded Letter View */
+    /* Unfolded Letter View (GPU-composited smooth paper unfold) */
     .letter-view {
       display: none;
       width: 100%;
       max-width: 680px;
       z-index: 10;
-      perspective: 1200px;
+      perspective: 1400px;
     }
 
     .letter-view.is-visible {
       display: block;
-    }
-
-    .letter-view.is-visible .letter-sheet {
-      transform-origin: top center;
-      animation: letterUnfold 0.95s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
-    }
-
-    .letter-view.is-visible .letter-sheet::after {
-      content: "";
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      top: 50%;
-      height: 14px;
-      transform: translateY(-50%);
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(63, 43, 36, 0.08) 0%, rgba(255, 255, 255, 0.32) 50%, rgba(63, 43, 36, 0.06) 100%);
-      animation: creaseFlatten 0.95s ease-out forwards;
-    }
-
-    .letter-view.is-visible .letter-inner-border {
-      animation: letterContentReveal 0.65s ease 0.32s both;
-    }
-
-    @keyframes letterUnfold {
-      0% {
-        opacity: 0;
-        transform: perspective(1200px) translateY(30px) scale(0.72) scaleY(0.42) rotateX(-52deg);
-      }
-      42% {
-        opacity: 1;
-        transform: perspective(1200px) translateY(0) scale(0.92) scaleY(0.68) rotateX(-24deg);
-      }
-      100% {
-        opacity: 1;
-        transform: perspective(1200px) translateY(0) scale(1) scaleY(1) rotateX(0deg);
-      }
-    }
-
-    @keyframes creaseFlatten {
-      0% { opacity: 0.9; }
-      65% { opacity: 0.45; }
-      100% { opacity: 0; }
-    }
-
-    @keyframes letterContentReveal {
-      0% { opacity: 0; transform: translateY(10px); }
-      100% { opacity: 1; transform: translateY(0); }
     }
 
     .letter-sheet {
@@ -495,10 +451,20 @@
       border-radius: 18px;
       padding: clamp(24px, 5vw, 48px) clamp(18px, 4.5vw, 44px);
       box-shadow:
-        0 26px 60px rgba(63, 43, 36, 0.18),
-        0 0 0 8px rgba(251, 246, 236, 0.55),
+        0 20px 44px rgba(63, 43, 36, 0.16),
         inset 0 0 0 1px rgba(183, 104, 120, 0.22);
       text-align: center;
+      transform-origin: top center;
+      opacity: 0;
+      transform: perspective(1400px) translate3d(0, 20px, 0) rotateX(-34deg) scale(0.9);
+      backface-visibility: hidden;
+      will-change: transform, opacity;
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease-out;
+    }
+
+    .letter-view.is-unfolded .letter-sheet {
+      opacity: 1;
+      transform: perspective(1400px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
     }
 
     .letter-inner-border {
@@ -508,6 +474,15 @@
       display: flex;
       flex-direction: column;
       gap: 26px;
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      will-change: transform, opacity;
+      transition: opacity 0.55s ease 0.22s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
+    }
+
+    .letter-view.is-unfolded .letter-inner-border {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
     }
 
     .section-divider {
@@ -945,7 +920,7 @@
           <div class="photo-showcase">
             <div id="photo-trigger" class="photo-frame-outer" role="button" tabindex="0" aria-label="View couple photograph">
               <div class="photo-frame-inner" id="photo-frame-inner">
-                <img src="Photo.jpeg" alt="Rajesh and Rupam celebrating 25 years together" loading="lazy" />
+                <img src="Photo.jpeg" alt="Rajesh and Rupam celebrating 25 years together" decoding="async" />
               </div>
             </div>
             <span style="font-size: 14px; font-style: italic; color: var(--ink-muted);">
@@ -1123,29 +1098,50 @@
       isOpened = true;
       clearOpenTimers();
       envelope.classList.add("is-opening");
-      spawnFloatingHearts();
-      heartsLayer.classList.add("is-active");
       if (!userToggledMusic) {
         fadeInMusic();
+      }
+
+      // Pre-decode couple photo before the letter unfolds so frame 1 never stutters
+      const coupleImg = document.querySelector("#photo-frame-inner img");
+      if (coupleImg && typeof coupleImg.decode === "function") {
+        coupleImg.decode().catch(() => {});
       }
 
       // Beat 1: Folded letter slightly slides out of the opened envelope
       openTimers.push(setTimeout(() => {
         envelope.classList.add("is-peeking");
-      }, 240));
+      }, 180));
 
       // Beat 2: Cover gently fades out as the page emerges
       openTimers.push(setTimeout(() => {
         coverView.classList.add("is-fading");
-      }, 880));
+      }, 660));
 
-      // Beat 3: Full invitation sheet unfolds open and reveals its contents
+      // Beat 3: Mount letter sheet in folded state, paint 1 frame, then smoothly unfold on GPU
       openTimers.push(setTimeout(() => {
         coverView.classList.add("is-hidden");
         coverView.classList.remove("is-fading");
         letterView.classList.add("is-visible");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 1140));
+        if (window.scrollY > 10) {
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (isOpened) {
+              letterView.classList.add("is-unfolded");
+            }
+          });
+        });
+      }, 900));
+
+      // Beat 4: Start floating hearts gently after the paper finishes unfolding
+      openTimers.push(setTimeout(() => {
+        if (isOpened) {
+          spawnFloatingHearts();
+          heartsLayer.classList.add("is-active");
+        }
+      }, 1450));
     }
 
     function closeInvitation() {
@@ -1155,12 +1151,14 @@
       pullCord.style.height = "52px";
       pullHandle.style.transform = "";
       pullHandle.style.animation = "";
-      letterView.classList.remove("is-visible");
+      letterView.classList.remove("is-unfolded", "is-visible");
       coverView.classList.remove("is-hidden", "is-fading");
       heartsLayer.classList.remove("is-active");
       const signatureEl = document.getElementById("personal-signature");
       if (signatureEl) signatureEl.classList.remove("is-visible");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (window.scrollY > 10) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
     // Drag downward OR tap/click the pull string
