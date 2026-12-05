@@ -648,6 +648,39 @@
       cursor: pointer;
       padding: 6px;
     }
+
+    /* Personal Signature Sign-Off */
+    .personal-signature {
+      margin-top: 14px;
+      padding: 28px 12px 8px;
+      border-top: 1px solid rgba(182, 141, 76, 0.28);
+      text-align: center;
+      font-family: 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      font-style: italic;
+      color: #a07c3f;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .personal-signature.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .personal-signature-quote {
+      margin: 0;
+      font-size: clamp(16px, 3.4vw, 19px);
+      line-height: 1.6;
+      letter-spacing: 0.01em;
+    }
+
+    .personal-signature-author {
+      margin: 10px 0 0;
+      font-size: clamp(14px, 2.8vw, 16px);
+      letter-spacing: 0.04em;
+      color: #b08b4f;
+    }
   </style>
 </head>
 <body>
@@ -878,6 +911,12 @@
             </div>
           </div>
 
+          <!-- Personal Signature Sign-Off -->
+          <footer id="personal-signature" class="personal-signature" aria-label="Personal signature">
+            <p class="personal-signature-quote">"Made with love, for the two who mean the world to me."</p>
+            <p class="personal-signature-author">— Sankalp</p>
+          </footer>
+
         </div>
       </article>
     </section>
@@ -983,6 +1022,8 @@
       letterView.classList.remove("is-visible");
       coverView.classList.remove("is-hidden");
       heartsLayer.classList.remove("is-active");
+      const signatureEl = document.getElementById("personal-signature");
+      if (signatureEl) signatureEl.classList.remove("is-visible");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1186,6 +1227,25 @@
         fadeOutMusic();
       }
     });
+
+    /* =========================================================
+       PERSONAL SIGNATURE VIEWPORT FADE-IN
+       ========================================================= */
+    const signatureSection = document.getElementById("personal-signature");
+    if (signatureSection) {
+      if ("IntersectionObserver" in window) {
+        const signatureObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              signatureSection.classList.add("is-visible");
+            }
+          });
+        }, { threshold: 0.2 });
+        signatureObserver.observe(signatureSection);
+      } else {
+        signatureSection.classList.add("is-visible");
+      }
+    }
   </script>
 </body>
 </html>
